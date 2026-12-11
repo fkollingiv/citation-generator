@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shared Resource Citation Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: transparent;
+    color: #222;
+    padding: 24px 16px;
+  }
+  /* ── Scoped resets: override anything the WordPress theme injects ── */
+  .widget, .widget * {
+    box-sizing: border-box !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    line-height: 1.5 !important;
+    -webkit-font-smoothing: antialiased;
+  }
+  .widget a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+  .widget ul, .widget ol {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .widget li {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  .widget li::before, .widget li::after {
+    display: none !important;
+    content: none !important;
+  }
+  .widget h1, .widget h2, .widget h3, .widget h4 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+  }
+  .widget label {
+    display: flex !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-weight: normal !important;
+    float: none !important;
+    width: auto !important;
+  }
+  .widget input[type="checkbox"] {
+    width: 15px !important;
+    height: 15px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #aaa !important;
+    border-radius: 2px !important;
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    float: none !important;
+    flex-shrink: 0 !important;
+  }
+  .widget button {
+    font-family: inherit !important;
+    line-height: 1.4 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    border-radius: 6px !important;
+  }
+  .widget p {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  /* ── End scoped resets ── */
+  .widget {
+    max-width: 780px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.1);
+    overflow: hidden;
+  }
+  .widget-header {
+    background: #00693E;
+    color: white;
+    padding: 26px 30px;
+  }
+  .widget-header h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: white !important;
+  }
+  .widget-header p {
+    font-size: 0.88rem;
+    opacity: 0.88;
+    line-height: 1.5;
+  }
+  .widget-body {
+    padding: 26px 30px;
+  }
+  .universal-note {
+    background: #f0f7f4;
+    border-left: 4px solid #00693E;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 26px;
+    font-size: 0.88rem;
+    color: #333;
+    line-height: 1.5;
+  }
+  .universal-note strong {
+    color: #00693E;
+  }
+  .category {
+    margin-bottom: 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .category-header {
+    background: #f8f8f8;
+    padding: 11px 16px;
+    border-bottom: 1px solid #e0e0e0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  .category-header:hover {
+    background: #f0f0f0;
+  }
+  .category-header-text h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #00693E;
+  }
+  .category-header-text .director {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 2px;
+  }
+  .chevron {
+    font-size: 0.75rem;
+    color: #999;
+    transition: transform 0.2s;
+  }
+  .chevron.open {
+    transform: rotate(180deg);
+  }
+  .category-items {
+    padding: 6px 0;
+  }
+  .widget .item {
+    display: flex;
+    align-items: flex-start;
+    padding: 9px 16px 9px 28px !important;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .widget .item:hover {
+    background: #f8f8f8;
+  }
+  .widget .item.child-item {
+    padding-left: 56px !important;
+  }
+  .item input[type="checkbox"] {
+    margin-right: 12px;
+    margin-top: 3px;
+    width: 15px;
+    height: 15px;
+    accent-color: #00693E;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .item-label {
+    flex: 1;
+    cursor: pointer;
+  }
+  .item-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #222;
+    line-height: 1.4;
+  }
+  .item-grants {
+    font-size: 0.78rem;
+    color: #777;
+    margin-top: 3px;
+    font-family: 'Courier New', monospace;
+  }
+  /* Output section */
+  .output-section {
+    margin-top: 30px;
+    border-top: 2px solid #e0e0e0;
+    padding-top: 22px;
+  }
+  .output-section h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #00693E;
+    margin-bottom: 14px;
+  }
+  .output-empty {
+    color: #aaa;
+    font-size: 0.88rem;
+    font-style: italic;
+    text-align: center;
+    padding: 22px 0;
+    border: 1px dashed #ddd;
+    border-radius: 6px;
+  }
+  .citation-list {
+    list-style: none;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .citation-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 0.9rem;
+  }
+  .citation-list li:last-child {
+    border-bottom: none;
+  }
+  .citation-list li:nth-child(even) {
+    background: #fafafa;
+  }
+  .citation-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .badge-grant {
+    background: #e8f4ee;
+    color: #00693E;
+    border: 1px solid #b8ddc9;
+  }
+  .badge-rrid {
+    background: #e8eef8;
+    color: #2c5aa0;
+    border: 1px solid #b8ccec;
+  }
+  .badge-core {
+    background: #f3f3f3;
+    color: #444;
+    border: 1px solid #d6d6d6;
+  }
+  .citation-value {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    color: #222;
+    font-weight: 600;
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .copy-btn {
+    background: #00693E;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .copy-btn:hover:not(:disabled) {
+    background: #005530;
+  }
+  .copy-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+  .copy-btn.copied {
+    background: #2c7a4b;
+  }
+  .reset-btn {
+    background: white;
+    color: #666;
+    border: 1px solid #ccc;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .reset-btn:hover {
+    background: #f5f5f5;
+    border-color: #aaa;
+  }
+  .claude-btn {
+    background: #00693E;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .claude-btn:hover:not(:disabled) {
+    background: #005530;
+  }
+  .claude-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+  .draft-box {
+    margin-top: 16px;
+    border: 1px solid #cfe3d8;
+    border-left: 4px solid #00693E;
+    border-radius: 0 6px 6px 0;
+    background: #f6fbf8;
+    padding: 14px 16px;
+  }
+  .draft-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+  }
+  .draft-source {
+    font-size: 0.75rem;
+    color: #5a6b62;
+  }
+  .draft-text {
+    font-size: 0.92rem;
+    color: #222;
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+  }
+  .draft-text.loading { color: #777; font-style: italic; }
+  .draft-note {
+    font-size: 0.8rem;
+    color: #7a5c00;
+    background: #fffbea;
+    border: 1px solid #f0e08a;
+    border-radius: 4px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+  }
+  .draft-foot {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: #666;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #00693E;
+    text-decoration: underline;
+    font-size: inherit;
+    cursor: pointer;
+  }
+  .author-note {
+    margin-top: 14px;
+    background: #fffbea;
+    border: 1px solid #f0e08a;
+    border-left: 4px solid #e0a000;
+    border-radius: 0 6px 6px 0;
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    color: #7a5c00;
+    line-height: 1.5;
+  }
+  .author-note strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.88rem;
+  }
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="widget-header">
+    <h1>Shared Resource Citation Generator</h1>
+    <p>Select the Dartmouth Cancer Center Shared Resources used in your project to generate the required grant numbers and RRIDs for your manuscript, poster, or presentation.</p>
+  </div>
+  <div class="widget-body">
+    <div class="universal-note">
+      <strong>How to acknowledge Shared Resources:</strong> In your manuscript's Acknowledgements section, name each Shared Resource you used and include its RRID. The Cancer Center Support Grant (P30CA023108) no longer needs to be cited. Some resources also require instrument- or service-specific grants, which are listed below.
+    </div>
+    <div id="resource-list"></div>
+    <div class="output-section">
+      <h2>&#x1F4CB; Your Required Citations</h2>
+      <div id="output">
+        <div class="output-empty">Select one or more resources above to generate your citation list.</div>
+      </div>
+      <div class="btn-row">
+        <button class="copy-btn" id="copy-btn" onclick="copyCitations()" disabled>
+          &#x1F4CB; Copy to Clipboard
+        </button>
+        <button class="claude-btn" id="draft-btn" onclick="draftParagraph()" disabled>
+          &#x2728; Draft Acknowledgement Paragraph
+        </button>
+        <button class="reset-btn" onclick="resetAll()">
+          &#x21BA; Reset
+        </button>
+      </div>
+      <div id="draft-box" class="draft-box" style="display:none;">
+        <div class="draft-head">
+          <strong>Acknowledgement paragraph</strong>
+          <span id="draft-source" class="draft-source"></span>
+        </div>
+        <div id="draft-text" class="draft-text" aria-live="polite"></div>
+        <div id="draft-note" class="draft-note" style="display:none;"></div>
+        <div class="btn-row">
+          <button class="copy-btn" id="draft-copy-btn" onclick="copyDraft()">&#x1F4CB; Copy Paragraph</button>
+          <button class="reset-btn" id="draft-again-btn" onclick="draftParagraph()">&#x21BB; Redraft</button>
+        </div>
+        <div class="draft-foot">
+          Check the paragraph against your journal's style before submitting.
+          Prefer to edit it in a chat? <button class="link-btn" id="claude-btn" onclick="openInClaude()" disabled>Open in Claude.ai</button>
+        </div>
+      </div>
+      <div id="author-note" style="display:none;" class="author-note">
+        <strong>&#x26A0;&#xFE0F; Authorship Note — Biostatistics &amp; Biomedical Informatics</strong>
+        BBI faculty are intellectual contributors to projects and should be included as authors on manuscripts, posters, and other presentations as appropriate.
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ── Drafting endpoint (Cloudflare Worker that holds the API key) ──
+// ?api=<url> overrides, for testing. On localhost it uses the local Worker.
+// Leave STAGING_API empty until the staging Worker is deployed: the draft
+// button then stays disabled and only the claude.ai link remains.
+const STAGING_API = '';
+const DRAFT_API = new URLSearchParams(location.search).get('api')
+  || ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8787' : STAGING_API);
+const resources = [
+  {
+    category: "Biostatistics &amp; Biomedical Informatics",
+    categoryPlain: "Biostatistics & Biomedical Informatics",
+    director: "Tor Tosteson, ScD, Director",
+    authorNote: true,
+    items: [
+      {
+        id: "bbi",
+        name: "Biostatistics &amp; Biomedical Informatics",
+        grants: ["P20GM130454"],
+        rrids: ["SCR_023683"],
+        grantDisplay: "P20GM130454 · RRID:SCR_023683"
+      }
+    ]
+  },
+  {
+    category: "Clinical Pharmacology",
+    categoryPlain: "Clinical Pharmacology",
+    director: "Lionel Lewis, MB, BCh, MD, Director",
+    items: [
+      {
+        id: "cp",
+        name: "Clinical Pharmacology",
+        grants: [],
+        rrids: ["SCR_000873"],
+        grantDisplay: "RRID:SCR_000873"
+      }
+    ]
+  },
+  {
+    category: "Genomics and Molecular Biology",
+    categoryPlain: "Genomics and Molecular Biology",
+    director: "Fred Kolling, PhD, Director",
+    items: [
+      {
+        id: "genomics",
+        name: "Genomics (all projects)",
+        grants: ["S10OD030242"],
+        rrids: ["SCR_021293"],
+        grantDisplay: "S10OD030242 · RRID:SCR_021293"
+      },
+      {
+        id: "10x",
+        name: "10x Chromium — single-cell GEM-based assays",
+        grants: ["S10OD030242", "P20GM130454", "S10OD025235"],
+        rrids: ["SCR_021293"],
+        grantDisplay: "+ P20GM130454 · S10OD025235",
+        parentId: "genomics"
+      },
+      {
+        id: "singlecell",
+        name: "Single Cell / Spatial — non-Chromium (Visium, Xenium, etc.)",
+        grants: ["P20GM130454"],
+        rrids: [],
+        grantDisplay: "+ P20GM130454",
+        parentId: "genomics"
+      }
+    ]
+  },
+  {
+    category: "Immune Monitoring and Flow Cytometry",
+    categoryPlain: "Immune Monitoring and Flow Cytometry",
+    director: "Dan Mielcarz, PhD, Director",
+    items: [
+      {
+        id: "flow",
+        name: "Immune Monitoring / Flow Cytometry (general)",
+        grants: [],
+        rrids: ["SCR_019165"],
+        grantDisplay: "RRID:SCR_019165"
+      },
+      {
+        id: "northernlight",
+        name: "Northern Light Cytometer",
+        grants: ["P20GM103506"],
+        rrids: ["SCR_019165"],
+        grantDisplay: "+ P20GM103506",
+        parentId: "flow"
+      }
+    ]
+  },
+  {
+    category: "Irradiation, Imaging, Microscopy &amp; Animal Cancer Models",
+    categoryPlain: "Irradiation, Imaging, Microscopy & Animal Cancer Models",
+    director: "Radu V. Stan, MD, PhD, Director",
+    items: [
+      {
+        id: "irradimaging",
+        name: "Irradiation and Imaging",
+        grants: [],
+        rrids: ["SCR_025077"],
+        grantDisplay: "RRID:SCR_025077"
+      },
+      {
+        id: "uct",
+        name: "&#x00B5;CT",
+        grants: ["P20GM103506"],
+        rrids: [],
+        grantDisplay: "+ P20GM103506",
+        parentId: "irradimaging"
+      },
+      {
+        id: "microscopy",
+        name: "Microscopy",
+        grants: [],
+        rrids: ["SCR_023478"],
+        grantDisplay: "RRID:SCR_023478"
+      },
+      {
+        id: "acm",
+        name: "Animal Cancer Models",
+        grants: [],
+        rrids: ["SCR_021284"],
+        grantDisplay: "RRID:SCR_021284"
+      }
+    ]
+  },
+  {
+    category: "Pathology Shared Resource",
+    categoryPlain: "Pathology Shared Resource",
+    director: "Gregory J. Tsongalis, PhD, HCLD, Director",
+    items: [
+      {
+        id: "path",
+        name: "Pathology Shared Resource",
+        grants: [],
+        rrids: ["SCR_023479"],
+        grantDisplay: "RRID:SCR_023479"
+      }
+    ]
+  },
+  {
+    category: "Biological Mass Spec and Proteomics",
+    categoryPlain: "Biological Mass Spec and Proteomics",
+    director: "Anna M. Schmoker, PhD, Director",
+    items: [
+      {
+        id: "bmsp",
+        name: "Biological Mass Spec and Proteomics (BMSP)",
+        grants: [],
+        rrids: ["SCR_026076"],
+        grantDisplay: "RRID:SCR_026076"
+      }
+    ]
+  },
+  {
+    category: "Trace Elements",
+    categoryPlain: "Trace Elements",
+    director: "Brian Jackson, PhD, Director",
+    items: [
+      {
+        id: "tea",
+        name: "Trace Elements Analysis (TEA)",
+        grants: [],
+        rrids: ["SCR_009777"],
+        grantDisplay: "RRID:SCR_009777"
+      },
+      {
+        id: "bneir",
+        name: "Biomedical National Elemental Imaging Resource (BNEIR)",
+        grants: ["R24GM141194", "S10OD032352"],
+        rrids: ["SCR_009777"],
+        grantDisplay: "+ R24GM141194 · S10OD032352",
+        parentId: "tea"
+      }
+    ]
+  },
+  {
+    category: "Dartmouth Cancer Center Shared Instruments",
+    categoryPlain: "Dartmouth Cancer Center Shared Instruments",
+    director: "Shared instrumentation",
+    items: [
+      {
+        id: "dccsr",
+        name: "Dartmouth Cancer Center Shared Instruments",
+        grants: [],
+        rrids: [],
+        grantDisplay: "Acknowledge by name (no RRID)"
+      }
+    ]
+  }
+];
+// Render resource list
+const listEl = document.getElementById('resource-list');
+resources.forEach(cat => {
+  const catId = cat.category.replace(/[^a-zA-Z0-9]/g, '-');
+  const catDiv = document.createElement('div');
+  catDiv.className = 'category';
+  catDiv.innerHTML = `
+    <div class="category-header" onclick="toggleCategory('${catId}')">
+      <div class="category-header-text">
+        <h3>${cat.category}</h3>
+        <div class="director">${cat.director}</div>
+      </div>
+      <span class="chevron" id="chevron-${catId}">&#9660;</span>
+    </div>
+    <div class="category-items" id="cat-${catId}" style="display:none;"></div>
+  `;
+  listEl.appendChild(catDiv);
+  const itemsDiv = catDiv.querySelector(`#cat-${catId}`);
+  cat.items.forEach(item => {
+    const wrapper = document.createElement('div');
+    const childClass = item.parentId ? ' child-item' : '';
+    wrapper.innerHTML = `
+      <label class="item${childClass}" for="${item.id}">
+        <input type="checkbox" id="${item.id}" data-parent="${item.parentId || ''}" onchange="onItemToggle(this)">
+        <div class="item-label">
+          <div class="item-name">${item.name}</div>
+          <div class="item-grants">${item.grantDisplay}</div>
+        </div>
+      </label>
+    `;
+    itemsDiv.appendChild(wrapper);
+  });
+});
+function toggleCategory(catId) {
+  const items = document.getElementById('cat-' + catId);
+  const chevron = document.getElementById('chevron-' + catId);
+  if (items.style.display === 'none') {
+    items.style.display = '';
+    chevron.classList.add('open');
+  } else {
+    items.style.display = 'none';
+    chevron.classList.remove('open');
+  }
+  notifyParentHeight();
+}
+// When an instrument-specific item is checked, also check its parent resource
+// so the parent's required citations are included automatically. One-way:
+// unchecking a child never unchecks the parent (the parent may stand on its own).
+function onItemToggle(cb) {
+  if (cb.checked && cb.dataset.parent) {
+    const parent = document.getElementById(cb.dataset.parent);
+    if (parent && !parent.checked) parent.checked = true;
+  }
+  updateOutput();
+}
+// Decode HTML entities to plain text using a temporary element
+function decodeName(html) {
+  const el = document.createElement('span');
+  el.innerHTML = html;
+  return el.textContent || el.innerText || html;
+}
+// Collect all selected data in one pass — used by updateOutput, copyCitations, openInClaude
+function collectSelected() {
+  const allGrants = new Set();
+  const allCores = new Set();
+  const allRRIDs = new Set();
+  const selectedResources = [];
+  let showAuthorNote = false;
+  resources.forEach(cat => {
+    cat.items.forEach(item => {
+      const cb = document.getElementById(item.id);
+      if (cb && cb.checked) {
+        item.grants.forEach(g => allGrants.add(g));
+        item.rrids.forEach(r => allRRIDs.add(r));
+        allCores.add(cat.categoryPlain);
+        if (cat.authorNote) showAuthorNote = true;
+        selectedResources.push({
+          category: cat.categoryPlain,
+          name: decodeName(item.name),
+          grants: item.grants,
+          rrids: item.rrids
+        });
+      }
+    });
+  });
+  return { allGrants, allRRIDs, allCores, selectedResources, showAuthorNote };
+}
+function updateOutput() {
+  const output = document.getElementById('output');
+  const copyBtn = document.getElementById('copy-btn');
+  const claudeBtn = document.getElementById('claude-btn');
+  const draftBtn = document.getElementById('draft-btn');
+  const authorNoteDiv = document.getElementById('author-note');
+  // Selection changed: any drafted paragraph is now stale.
+  document.getElementById('draft-box').style.display = 'none';
+  const { allGrants, allRRIDs, allCores, selectedResources, showAuthorNote } = collectSelected();
+  const anySelected = selectedResources.length > 0;
+  authorNoteDiv.style.display = showAuthorNote ? 'block' : 'none';
+  if (!anySelected) {
+    output.innerHTML = '<div class="output-empty">Select one or more resources above to generate your citation list.</div>';
+    copyBtn.disabled = true;
+    claudeBtn.disabled = true;
+    draftBtn.disabled = true;
+    notifyParentHeight();
+    return;
+  }
+  copyBtn.disabled = false;
+  claudeBtn.disabled = false;
+  draftBtn.disabled = false;
+  const ul = document.createElement('ul');
+  ul.className = 'citation-list';
+  allCores.forEach(core => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="citation-badge badge-core">Resource</span><span class="citation-value">${core}</span>`;
+    ul.appendChild(li);
+  });
+  allGrants.forEach(grant => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="citation-badge badge-grant">Grant</span><span class="citation-value">${grant}</span>`;
+    ul.appendChild(li);
+  });
+  allRRIDs.forEach(rrid => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="citation-badge badge-rrid">RRID</span><span class="citation-value">RRID:${rrid}</span>`;
+    ul.appendChild(li);
+  });
+  output.innerHTML = '';
+  output.appendChild(ul);
+  notifyParentHeight();
+}
+function copyCitations() {
+  const { allGrants, allRRIDs, selectedResources } = collectSelected();
+  const resourceLines = selectedResources.map(r => {
+    const citations = [
+      ...r.grants,
+      ...r.rrids.map(rr => 'RRID:' + rr)
+    ];
+    return `  - ${r.category} — ${r.name}${citations.length ? ': ' + citations.join(', ') : ''}`;
+  });
+  const lines = [
+    'Required Shared Resource Acknowledgements',
+    '==========================================',
+    '',
+    'Acknowledge each Shared Resource by name and RRID in the Acknowledgements section.',
+    '',
+    'Resources Used:',
+    ...resourceLines
+  ];
+  if (allRRIDs.size) lines.push('', 'RRIDs:', ...[...allRRIDs].map(r => '  RRID:' + r));
+  if (allGrants.size) lines.push('', 'Grant Numbers:', ...[...allGrants].map(g => '  ' + g));
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.innerHTML = '&#x2705; Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.innerHTML = '&#x1F4CB; Copy to Clipboard';
+      btn.classList.remove('copied');
+    }, 2500);
+  });
+}
+function openInClaude() {
+  const { allGrants, allRRIDs, selectedResources } = collectSelected();
+  // Build one line per selected resource showing its name and unique citations
+  const resourceLines = selectedResources.map(r => {
+    const citations = [
+      ...r.grants,
+      ...r.rrids.map(rr => 'RRID:' + rr)
+    ];
+    return `  - ${r.category} — ${r.name}${citations.length ? ': ' + citations.join(', ') : ''}`;
+  }).join('\n');
+  const grantList = [...allGrants].join(', ');
+  const rridList = [...allRRIDs].map(r => 'RRID:' + r).join(', ');
+  const citationLines = [
+    rridList ? '  RRIDs: ' + rridList : '',
+    grantList ? '  Grant numbers: ' + grantList : ''
+  ].filter(Boolean).join('\n');
+  const prompt =
+`Please write a formal acknowledgement paragraph for a scientific manuscript. The following Dartmouth Cancer Center Shared Resources at Dartmouth College were used in this study:
+${resourceLines}
+Each Shared Resource should be acknowledged by name together with its RRID. Do not cite the NCI Cancer Center Support Grant (P30CA023108).${citationLines ? '\nThe complete set of required citations is:\n' + citationLines : ''}
+Please write a single, concise acknowledgement paragraph that mentions each shared resource by name and includes its RRID${grantList ? ' and all listed grant numbers' : ''} in the standard format used in biomedical journal manuscripts.`;
+  window.open('https://claude.ai/new?q=' + encodeURIComponent(prompt), '_blank');
+}
+// Ask the Worker for a paragraph. Only the selected item ids are sent;
+// the Worker owns the rules and the prompt.
+async function draftParagraph() {
+  const ids = [];
+  resources.forEach(cat => cat.items.forEach(item => {
+    const cb = document.getElementById(item.id);
+    if (cb && cb.checked) ids.push(item.id);
+  }));
+  if (!ids.length) return;
+  if (!DRAFT_API) return openInClaude(); // no Worker configured: old behaviour
+
+  const box = document.getElementById('draft-box');
+  const textEl = document.getElementById('draft-text');
+  const noteEl = document.getElementById('draft-note');
+  const sourceEl = document.getElementById('draft-source');
+  const draftBtn = document.getElementById('draft-btn');
+  const againBtn = document.getElementById('draft-again-btn');
+  const copyBtn = document.getElementById('draft-copy-btn');
+
+  box.style.display = '';
+  textEl.textContent = 'Drafting your acknowledgement…';
+  textEl.classList.add('loading');
+  noteEl.style.display = 'none';
+  sourceEl.textContent = '';
+  draftBtn.disabled = againBtn.disabled = copyBtn.disabled = true;
+  notifyParentHeight();
+
+  try {
+    const res = await fetch(DRAFT_API.replace(/\/$/, '') + '/draft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.paragraph) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+    textEl.textContent = data.paragraph;
+    sourceEl.textContent = data.source === 'claude' ? 'Drafted by Claude'
+      : data.source === 'mock' ? 'Test mode (template)' : 'Standard template';
+    if (data.note) { noteEl.textContent = data.note; noteEl.style.display = ''; }
+    copyBtn.disabled = false;
+  } catch (err) {
+    textEl.textContent = '';
+    noteEl.textContent = (err && err.message) || 'Something went wrong. Use Copy to Clipboard above, or open the request in Claude.ai.';
+    noteEl.style.display = '';
+  } finally {
+    textEl.classList.remove('loading');
+    draftBtn.disabled = againBtn.disabled = false;
+    notifyParentHeight();
+  }
+}
+
+function copyDraft() {
+  const text = document.getElementById('draft-text').textContent;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('draft-copy-btn');
+    btn.innerHTML = '&#x2705; Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.innerHTML = '&#x1F4CB; Copy Paragraph';
+      btn.classList.remove('copied');
+    }, 2500);
+  });
+}
+
+function resetAll() {
+  resources.forEach(cat => {
+    cat.items.forEach(item => {
+      const cb = document.getElementById(item.id);
+      if (cb) cb.checked = false;
+    });
+  });
+  updateOutput();
+}
+
+// ── Iframe height communication: when embedded on omics.dartmouth.edu, ──
+// ── post the current document height to the parent so the wrapper can ──
+// ── size the iframe to its content (matches the gsr-estimator pattern). ──
+function notifyParentHeight() {
+  if (window.parent === window) return; // not iframed
+  const h = Math.max(
+    document.documentElement.scrollHeight,
+    document.body.scrollHeight
+  );
+  window.parent.postMessage({ type: 'citation-generator:height', height: h }, '*');
+}
+// Re-notify on any DOM size change (covers font loading, image loads, etc.)
+if (window.parent !== window && typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => notifyParentHeight()).observe(document.body);
+}
+window.addEventListener('load', notifyParentHeight);
+
+updateOutput();
+</script>
+</body>
+</html>
