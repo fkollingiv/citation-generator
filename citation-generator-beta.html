@@ -475,9 +475,9 @@ const resources = [
       {
         id: "bbi",
         name: "Biostatistics &amp; Biomedical Informatics",
-        grants: ["P20GM130454"],
+        grants: [],
         rrids: ["SCR_023683"],
-        grantDisplay: "P20GM130454 · RRID:SCR_023683"
+        grantDisplay: "RRID:SCR_023683"
       }
     ]
   },
@@ -522,6 +522,20 @@ const resources = [
         rrids: [],
         grantDisplay: "+ P20GM130454",
         parentId: "genomics"
+      }
+    ]
+  },
+  {
+    category: "Genomic Data Science Core (CQB)",
+    categoryPlain: "Genomic Data Science Core (CQB)",
+    director: "Center for Quantitative Biology (not a Cancer Center Shared Resource)",
+    items: [
+      {
+        id: "gdsc",
+        name: "Genomic Data Science Core",
+        grants: ["P20GM130454"],
+        rrids: ["SCR_025383"],
+        grantDisplay: "P20GM130454 · RRID:SCR_025383"
       }
     ]
   },
@@ -632,20 +646,6 @@ const resources = [
         parentId: "tea"
       }
     ]
-  },
-  {
-    category: "Dartmouth Cancer Center Shared Instruments",
-    categoryPlain: "Dartmouth Cancer Center Shared Instruments",
-    director: "Shared instrumentation",
-    items: [
-      {
-        id: "dccsr",
-        name: "Dartmouth Cancer Center Shared Instruments",
-        grants: [],
-        rrids: [],
-        grantDisplay: "Acknowledge by name (no RRID)"
-      }
-    ]
   }
 ];
 // Render resource list
@@ -725,6 +725,7 @@ function collectSelected() {
         allCores.add(cat.categoryPlain);
         if (cat.authorNote) showAuthorNote = true;
         selectedResources.push({
+          id: item.id,
           category: cat.categoryPlain,
           name: decodeName(item.name),
           grants: item.grants,
@@ -824,8 +825,11 @@ function openInClaude() {
     rridList ? '  RRIDs: ' + rridList : '',
     grantList ? '  Grant numbers: ' + grantList : ''
   ].filter(Boolean).join('\n');
+  const gdscNote = selectedResources.some(r => r.id === 'gdsc')
+    ? ' (the Genomic Data Science Core belongs to the Center for Quantitative Biology, not the Cancer Center, so do not call it a Cancer Center Shared Resource)'
+    : '';
   const prompt =
-`Please write a formal acknowledgement paragraph for a scientific manuscript. The following Dartmouth Cancer Center Shared Resources at Dartmouth College were used in this study:
+`Please write a formal acknowledgement paragraph for a scientific manuscript. The following Dartmouth Cancer Center Shared Resources and cores at Dartmouth College were used in this study${gdscNote}:
 ${resourceLines}
 Each Shared Resource should be acknowledged by name together with its RRID. Do not cite the NCI Cancer Center Support Grant (P30CA023108).${citationLines ? '\nThe complete set of required citations is:\n' + citationLines : ''}
 Please write a single, concise acknowledgement paragraph that mentions each shared resource by name and includes its RRID${grantList ? ' and all listed grant numbers' : ''} in the standard format used in biomedical journal manuscripts.`;
